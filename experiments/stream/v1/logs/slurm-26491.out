@@ -1,0 +1,114 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== stream.py: prepare
+  prepare took 22.3 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== tests (5)
+  [PASS] 1 token                      (experts 0..31): relative L2 0.3315%, worst row 0.3315%
+  [PASS] 4 tokens                     (experts 224..255): relative L2 0.3481%, worst row 0.3517%
+  [PASS] 33 tokens                    (experts 96..127): relative L2 0.3389%, worst row 0.3519%
+  [PASS] 128 tokens, heavily skewed   (experts 32..63): relative L2 0.3377%, worst row 0.3556%
+  [PASS] 257 tokens                   (experts 160..191): relative L2 0.3387%, worst row 0.3535%
+  all tests passed
+
+wall time 40 s
+##### PREFETCH=3
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== stream.py: prepare
+  prepare took 1.7 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== tests (5)
+  [PASS] 1 token                      (experts 0..31): relative L2 0.3315%, worst row 0.3315%
+  [PASS] 4 tokens                     (experts 224..255): relative L2 0.3481%, worst row 0.3517%
+  [PASS] 33 tokens                    (experts 96..127): relative L2 0.3389%, worst row 0.3519%
+  [PASS] 128 tokens, heavily skewed   (experts 32..63): relative L2 0.3377%, worst row 0.3556%
+  [PASS] 257 tokens                   (experts 160..191): relative L2 0.3387%, worst row 0.3535%
+  all tests passed
+== timing against baseline.py: prepare
+  M=1: 100 pairs in 7 s; fixed cost 6.1 / 6.1 us
+  M=8: 100 pairs in 2 s; fixed cost 6.1 / 6.1 us
+  M=16: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=32: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=128: 100 pairs in 5 s; fixed cost 6.1 / 6.1 us
+  M=256: 100 pairs in 6 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+     1        61.4       30.7    1.997    [1.780, 2.071]       7.1       4.05x    100
+     8       116.7      120.9    0.924    [0.902, 0.967]      31.9       3.99x    100
+    16       152.6      194.6    0.763    [0.751, 0.782]      42.5       4.63x    100
+    32       206.9      362.5    0.590    [0.576, 0.598]      60.2       6.11x    100
+   128       537.6     1232.9    0.433    [0.427, 0.440]     102.9      12.25x    100
+   256       745.5     1855.5    0.405    [0.397, 0.411]     110.2      16.56x    100
+
+score (geometric mean of speedups): 0.725  95% interval [0.710, 0.736]
+
+wall time 229 s
+##### PREFETCH=0
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== stream.py: prepare
+  prepare took 1.7 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== tests (5)
+  [PASS] 1 token                      (experts 0..31): relative L2 0.3315%, worst row 0.3315%
+  [PASS] 4 tokens                     (experts 224..255): relative L2 0.3481%, worst row 0.3517%
+  [PASS] 33 tokens                    (experts 96..127): relative L2 0.3389%, worst row 0.3519%
+  [PASS] 128 tokens, heavily skewed   (experts 32..63): relative L2 0.3377%, worst row 0.3556%
+  [PASS] 257 tokens                   (experts 160..191): relative L2 0.3387%, worst row 0.3535%
+  all tests passed
+== timing against baseline.py: prepare
+  M=1: 100 pairs in 7 s; fixed cost 6.1 / 6.1 us
+  M=8: 100 pairs in 2 s; fixed cost 6.1 / 6.1 us
+  M=16: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=32: 100 pairs in 3 s; fixed cost 6.1 / 6.1 us
+  M=128: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=256: 100 pairs in 6 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+     1        61.5       32.8    1.875    [1.748, 1.903]       7.1       4.05x    100
+     8       115.8      122.9    0.916    [0.898, 0.943]      31.9       4.05x    100
+    16       153.6      196.6    0.762    [0.749, 0.786]      42.5       4.65x    100
+    32       208.9      363.5    0.590    [0.576, 0.599]      60.2       6.14x    100
+   128       535.6     1234.9    0.431    [0.425, 0.440]     102.9      12.25x    100
+   256       745.5     1851.4    0.406    [0.397, 0.412]     110.2      16.57x    100
+
+score (geometric mean of speedups): 0.716  95% interval [0.706, 0.727]
+
+wall time 225 s

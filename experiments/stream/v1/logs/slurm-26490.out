@@ -1,0 +1,42 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== stream.py: prepare
+FAIL: could not load or prepare: AcceleratorError: CUDA error: invalid argument
+Search for `cudaErrorInvalidValue' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+The CUDA driver logged these messages, which may provide useful details:
+Requested dynamic shared memory size 232448 + static shared memory size 768 is larger than limit 232448
+Returning 1 (CUDA_ERROR_INVALID_VALUE) from cuKernelSetAttribute
+
+
+Traceback (most recent call last):
+  File "/work/judge.py", line 237, in worker_main
+    cand = Candidate(path, label)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/judge.py", line 99, in __init__
+    self.state = self.mod.prepare(given)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/stream.py", line 714, in prepare
+    ops.init_kernels()
+torch.AcceleratorError: CUDA error: invalid argument
+Search for `cudaErrorInvalidValue' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+The CUDA driver logged these messages, which may provide useful details:
+Requested dynamic shared memory size 232448 + static shared memory size 768 is larger than limit 232448
+Returning 1 (CUDA_ERROR_INVALID_VALUE) from cuKernelSetAttribute
+
+
+
+
+wall time 40 s

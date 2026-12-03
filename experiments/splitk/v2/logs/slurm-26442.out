@@ -1,0 +1,152 @@
+##### 1. tests + timing (default SPLIT_K)
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== splitk.py: prepare
+  prepare took 24.2 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== tests (5)
+  [PASS] 1 token                      (experts 0..31): relative L2 0.3315%, worst row 0.3315%
+  [PASS] 4 tokens                     (experts 224..255): relative L2 0.3481%, worst row 0.3517%
+  [PASS] 33 tokens                    (experts 96..127): relative L2 0.3389%, worst row 0.3518%
+  [PASS] 128 tokens, heavily skewed   (experts 32..63): relative L2 0.3377%, worst row 0.3559%
+  [PASS] 257 tokens                   (experts 160..191): relative L2 0.3387%, worst row 0.3535%
+  all tests passed
+== timing against baseline.py: prepare
+  M=1: 100 pairs in 7 s; fixed cost 6.1 / 6.1 us
+  M=8: 100 pairs in 2 s; fixed cost 6.1 / 6.1 us
+  M=16: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=32: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=128: 100 pairs in 5 s; fixed cost 6.1 / 6.1 us
+  M=256: 100 pairs in 9 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+     1        59.4       75.8    0.778    [0.661, 0.789]       7.1      10.41x    100
+     8       114.7      225.2    0.500    [0.491, 0.514]      31.9       7.34x    100
+    16       151.5      329.9    0.445    [0.433, 0.452]      42.5       7.86x    100
+    32       204.9      567.3    0.371    [0.365, 0.376]      60.2       9.46x    100
+   128       534.5     1621.9    0.325    [0.321, 0.332]     102.9      16.20x    100
+   256       741.4     2428.9    0.308    [0.301, 0.312]     110.2      21.70x    100
+
+score (geometric mean of speedups): 0.431  95% interval [0.419, 0.438]
+
+wall time 255 s
+##### 2. split-K check, S=1
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== splitk.py: prepare
+  prepare took 1.4 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== timing against baseline.py: prepare
+  M=1: 50 pairs in 8 s; fixed cost 6.1 / 6.1 us
+  M=8: 50 pairs in 2 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+     1        59.5       79.9    0.743    [0.704, 0.754]       7.1      10.99x     50
+     8       116.7      229.4    0.506    [0.490, 0.515]      31.9       7.37x     50
+
+score (geometric mean of speedups): 0.613  95% interval [0.596, 0.622]
+
+wall time 203 s
+##### 2. split-K check, S=2
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== splitk.py: prepare
+  prepare took 1.5 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== timing against baseline.py: prepare
+  M=1: 50 pairs in 8 s; fixed cost 6.1 / 6.1 us
+  M=8: 50 pairs in 2 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+     1        59.4       75.8    0.771    [0.681, 0.784]       7.1      10.41x     50
+     8       115.7      248.8    0.462    [0.455, 0.478]      31.9       7.92x     50
+
+score (geometric mean of speedups): 0.597  95% interval [0.563, 0.610]
+
+wall time 204 s
+##### 3. ncu M=1: splitk v2
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 139 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_splitk_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "gemm_splitk_kernel": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=1 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 139
+==PROF== Report: /work/profiles/splitk_v2-M1.ncu-rep
+##### 3. ncu M=8: splitk v2
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 141 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_splitk_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "gemm_splitk_kernel": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=8 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 141
+==PROF== Report: /work/profiles/splitk_v2-M8.ncu-rep

@@ -1,0 +1,43 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== splitk.py: prepare
+  prepare took 1.4 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== tests (5)
+  [PASS] 1 token                      (experts 0..31): relative L2 0.3319%, worst row 0.3319%
+  [PASS] 4 tokens                     (experts 224..255): relative L2 0.3481%, worst row 0.3517%
+  [PASS] 33 tokens                    (experts 96..127): relative L2 0.3389%, worst row 0.3519%
+  [PASS] 128 tokens, heavily skewed   (experts 32..63): relative L2 0.3377%, worst row 0.3556%
+  [PASS] 257 tokens                   (experts 160..191): relative L2 0.3387%, worst row 0.3535%
+  all tests passed
+== timing against baseline.py: prepare
+  M=1: 100 pairs in 7 s; fixed cost 6.1 / 6.1 us
+  M=8: 100 pairs in 2 s; fixed cost 6.1 / 6.1 us
+  M=16: 100 pairs in 3 s; fixed cost 6.1 / 6.1 us
+  M=32: 100 pairs in 5 s; fixed cost 6.1 / 6.1 us
+  M=128: 100 pairs in 5 s; fixed cost 6.1 / 6.1 us
+  M=256: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+     1        61.4      247.8    0.241    [0.209, 0.245]       7.1      34.71x    100
+     8       116.7      673.8    0.174    [0.172, 0.177]      31.9      21.31x    100
+    16       153.6      762.9    0.201    [0.198, 0.204]      42.5      17.31x    100
+    32       206.9     1084.4    0.197    [0.194, 0.200]      60.2      18.12x    100
+   128       536.6     2138.6    0.248    [0.244, 0.252]     102.9      21.39x    100
+   256       744.5     3245.5    0.231    [0.228, 0.235]     110.2      29.03x    100
+
+score (geometric mean of speedups): 0.214  95% interval [0.209, 0.217]
+
+wall time 222 s

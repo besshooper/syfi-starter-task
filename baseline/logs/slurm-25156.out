@@ -1,0 +1,182 @@
+Unable to find image 'lmsysorg/sglang@sha256:f832b5c39559c9caa900b22ad37c76fcce66470676855c42052102c537812f1f' locally
+ccf9c70a85fc: Pulling fs layer
+689b91d88a0f: Pulling fs layer
+5e25946ba40d: Pulling fs layer
+95e35692d3cc: Pulling fs layer
+f0af354daeda: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+ccf9c70a85fc: Download complete
+730c8029606b: Pulling fs layer
+4f4fb700ef54: Download complete
+a30da298bda6: Pulling fs layer
+730c8029606b: Download complete
+21e0ed254c8b: Pulling fs layer
+5e25946ba40d: Download complete
+cb3db0ad5ae0: Pulling fs layer
+21e0ed254c8b: Download complete
+8bd080c2e4b2: Pulling fs layer
+cb3db0ad5ae0: Download complete
+b533a7368b7d: Pulling fs layer
+8bd080c2e4b2: Download complete
+cc689184d8c0: Pulling fs layer
+95e35692d3cc: Download complete
+400821fd86ee: Pulling fs layer
+cc689184d8c0: Download complete
+adebc1576f3c: Pulling fs layer
+400821fd86ee: Download complete
+4f4fb700ef54: Already exists
+127a30705ed4: Pulling fs layer
+127a30705ed4: Download complete
+3f40ab09d1fc: Pulling fs layer
+689b91d88a0f: Download complete
+f99bfd0537cd: Pulling fs layer
+3f40ab09d1fc: Download complete
+4f4fb700ef54: Already exists
+daf53edca537: Pulling fs layer
+daf53edca537: Download complete
+d1ccef44802e: Pulling fs layer
+d1ccef44802e: Download complete
+5abf2bff7798: Pulling fs layer
+5abf2bff7798: Download complete
+321c3b553380: Pulling fs layer
+321c3b553380: Download complete
+24e9f416bf66: Pulling fs layer
+f0af354daeda: Download complete
+422df9348ee2: Pulling fs layer
+24e9f416bf66: Download complete
+b2ca1518ee8a: Pulling fs layer
+b2ca1518ee8a: Download complete
+059fce6c4f38: Pulling fs layer
+059fce6c4f38: Download complete
+45b3ea72fe13: Pulling fs layer
+45b3ea72fe13: Download complete
+a56e4696faf5: Pulling fs layer
+a56e4696faf5: Download complete
+7e811f7221c2: Pulling fs layer
+adebc1576f3c: Download complete
+7e6e628dfcf6: Pulling fs layer
+7e6e628dfcf6: Download complete
+4f4fb700ef54: Already exists
+efe807e09eb1: Pulling fs layer
+efe807e09eb1: Download complete
+b568c50bcdfd: Pulling fs layer
+b568c50bcdfd: Download complete
+eae481803d32: Pulling fs layer
+422df9348ee2: Download complete
+43082d5f32ca: Pulling fs layer
+43082d5f32ca: Download complete
+d3e629367990: Pulling fs layer
+d3e629367990: Download complete
+ff4b5cb7fec3: Pulling fs layer
+f99bfd0537cd: Download complete
+dbe8e38f5a59: Pulling fs layer
+dbe8e38f5a59: Download complete
+fb3828fbc696: Pulling fs layer
+fb3828fbc696: Download complete
+6ee5e3aed0b1: Pulling fs layer
+6ee5e3aed0b1: Download complete
+64c407c7662c: Pulling fs layer
+64c407c7662c: Download complete
+220c1278817a: Pulling fs layer
+220c1278817a: Download complete
+18cc4a0367f0: Pulling fs layer
+18cc4a0367f0: Download complete
+3406c96ff718: Pulling fs layer
+3406c96ff718: Download complete
+6368b89ea9cf: Pulling fs layer
+ff4b5cb7fec3: Download complete
+a7e8109b8315: Pulling fs layer
+6368b89ea9cf: Download complete
+00fad911c893: Pulling fs layer
+00fad911c893: Download complete
+5a5a67337324: Pulling fs layer
+a7e8109b8315: Download complete
+e86d345d6d10: Pulling fs layer
+e86d345d6d10: Download complete
+2c276d5615de: Pulling fs layer
+5a5a67337324: Download complete
+12b805bb314a: Pulling fs layer
+12b805bb314a: Download complete
+7d5bf360fe3e: Pulling fs layer
+2c276d5615de: Download complete
+cb2c23dbe0f1: Pulling fs layer
+cb2c23dbe0f1: Download complete
+cbfad2966806: Pulling fs layer
+cbfad2966806: Download complete
+9e3a89aa5f23: Pulling fs layer
+9e3a89aa5f23: Download complete
+0d1f02a4d174: Pulling fs layer
+0d1f02a4d174: Download complete
+686836b25fd2: Pulling fs layer
+686836b25fd2: Download complete
+3317210dcf9a: Pulling fs layer
+3317210dcf9a: Download complete
+6b16818028cd: Pulling fs layer
+6b16818028cd: Download complete
+4f4fb700ef54: Already exists
+dca5e93143cb: Pulling fs layer
+7d5bf360fe3e: Download complete
+f50a2af9072a: Pulling fs layer
+f50a2af9072a: Download complete
+5662b9d077ee: Pulling fs layer
+dca5e93143cb: Download complete
+59a6592bb3bf: Pulling fs layer
+59a6592bb3bf: Download complete
+4f39418cd589: Pulling fs layer
+4f39418cd589: Download complete
+f97f693ab8e3: Pulling fs layer
+f97f693ab8e3: Download complete
+fe94765fbfcd: Pulling fs layer
+fe94765fbfcd: Download complete
+4f4fb700ef54: Already exists
+a30da298bda6: Download complete
+5662b9d077ee: Download complete
+eae481803d32: Download complete
+7e811f7221c2: Download complete
+b533a7368b7d: Download complete
+f3a303d4028d: Pulling fs layer
+f3a303d4028d: Download complete
+f3a303d4028d: Download complete
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== submission.py: prepare
+  prepare took 1.2 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== tests (5)
+  [PASS] 1 token                      (experts 0..31): relative L2 0.4175%, worst row 0.4175%
+  [PASS] 4 tokens                     (experts 224..255): relative L2 0.4064%, worst row 0.4158%
+  [PASS] 33 tokens                    (experts 96..127): relative L2 0.4094%, worst row 0.4560%
+  [PASS] 128 tokens, heavily skewed   (experts 32..63): relative L2 0.4139%, worst row 0.4435%
+  [PASS] 257 tokens                   (experts 160..191): relative L2 0.4140%, worst row 0.4658%
+  all tests passed
+== timing against baseline.py: prepare
+  M=1: 100 pairs in 10 s; fixed cost 6.1 / 6.1 us
+  M=8: 100 pairs in 5 s; fixed cost 6.1 / 6.1 us
+  M=16: 100 pairs in 9 s; fixed cost 6.1 / 6.1 us
+  M=32: 100 pairs in 6 s; fixed cost 6.1 / 6.1 us
+  M=128: 100 pairs in 7 s; fixed cost 6.1 / 6.1 us
+  M=256: 100 pairs in 13 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+     1        59.4    27699.2    0.002    [0.002, 0.002]       7.1    3908.87x    100
+     8       112.7    27842.1    0.004    [0.004, 0.004]      31.9     874.61x    100
+    16       153.6    28127.2    0.005    [0.005, 0.006]      42.5     661.74x    100
+    32       204.8    28116.0    0.007    [0.007, 0.008]      60.2     466.96x    100
+   128       531.4    28356.2    0.019    [0.018, 0.019]     102.9     275.82x    100
+   256       740.4    28997.7    0.026    [0.025, 0.026]     110.2     262.79x    100
+
+score (geometric mean of speedups): 0.007  95% interval [0.007, 0.008]
+
+wall time 250 s

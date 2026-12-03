@@ -1,0 +1,26 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== splitk.py: prepare
+  prepare took 22.6 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== tests (5)
+  [PASS] 1 token                      (experts 0..31): relative L2 0.3319%, worst row 0.3319%
+  [PASS] 4 tokens                     (experts 224..255): relative L2 0.3481%, worst row 0.3517%
+  [PASS] 33 tokens                    (experts 96..127): relative L2 0.3389%, worst row 0.3519%
+  [PASS] 128 tokens, heavily skewed   (experts 32..63): relative L2 0.3377%, worst row 0.3556%
+  [PASS] 257 tokens                   (experts 160..191): relative L2 0.3387%, worst row 0.3535%
+  all tests passed
+
+wall time 41 s

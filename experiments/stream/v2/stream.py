@@ -13,7 +13,8 @@ prefetch from K1, K2 loading weights before its PDL wait). What changed:
     the global scale. Zero / negative block scales are folded into the codes (lossless).
   * Each 32-row tile is split along K over the 8 consumer warps (4 k16 steps each per 512-k
     chunk); the warps' partial sums are added in shared memory once per item.
-  * K2 writes y in bf16 (SGLang rounds it there too). K3 loads all of a token's routes at once.
+  * gate/up and y are rounded to bf16 where SGLang stores them in bf16 (its GEMM outputs).
+    K3 loads all of a token's routes at once.
 
 Repacked weight layout per (expert, tile, 512-k chunk), 9216 bytes:
   codes  [warp 8][row-block 2][lane 32][k16-step 4] u32 = the lane's 8 A-fragment codes
@@ -450,7 +451,9 @@ gemm_kernel(const int* __restrict__ ids, int M, int eoff,
                         gv += red[(w * TT + n) * RED_LD + r];
                         uv += red[(w * TT + n) * RED_LD + 16 + r];
                     }
-                    const float gate = gv * gsc, up = uv * gsc;
+                    // Round gate/up to bf16 first, as SGLang does (its GEMM 1 writes a bf16 buffer).
+                    const float gate = __bfloat162float(__float2bfloat16(gv * gsc));
+                    const float up = __bfloat162float(__float2bfloat16(uv * gsc));
                     const float silu = gate / (1.f + expf(-gate));
                     out[(size_t)(I.rbase + n) * INTER + 16 * I.tile + r] = __float2bfloat16(silu * up);
                 }

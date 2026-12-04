@@ -1,0 +1,102 @@
+##### ncu M=1: stream v1
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 141 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=1 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 141
+==PROF== Report: /work/experiments/stream/v1/stream-M1.ncu-rep
+##### ncu M=1: SGLang Marlin
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 141 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "Marlin": 0%....50%....100% - 39 passes
+==PROF== Profiling "Marlin": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=1 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 141
+==PROF== Report: /work/baseline/marlin-M1.ncu-rep
+##### ncu M=8: stream v1
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 140 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=8 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 140
+==PROF== Report: /work/experiments/stream/v1/stream-M8.ncu-rep
+##### ncu M=8: SGLang Marlin
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 141 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "Marlin": 0%....50%....100% - 39 passes
+==PROF== Profiling "Marlin": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=8 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 141
+==PROF== Report: /work/baseline/marlin-M8.ncu-rep

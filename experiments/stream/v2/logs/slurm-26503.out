@@ -1,0 +1,137 @@
+##### 1. tests + timing
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== experiments/stream/v2/stream.py: prepare
+  prepare took 2.1 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== tests (5)
+  [PASS] 1 token                      (experts 0..31): relative L2 0.3319%, worst row 0.3319%
+  [PASS] 4 tokens                     (experts 224..255): relative L2 0.3481%, worst row 0.3517%
+  [PASS] 33 tokens                    (experts 96..127): relative L2 0.3388%, worst row 0.3518%
+  [PASS] 128 tokens, heavily skewed   (experts 32..63): relative L2 0.3376%, worst row 0.3561%
+  [PASS] 257 tokens                   (experts 160..191): relative L2 0.3387%, worst row 0.3535%
+  all tests passed
+== timing against baseline.py: prepare
+  M=1: 100 pairs in 6 s; fixed cost 6.1 / 6.1 us
+  M=8: 100 pairs in 2 s; fixed cost 6.1 / 6.1 us
+  M=16: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=32: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=128: 100 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=256: 100 pairs in 6 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+     1        59.5       28.8    2.065    [1.722, 2.096]       7.1       4.05x    100
+     8       116.7       92.2    1.266    [1.247, 1.289]      31.9       2.95x    100
+    16       152.6      131.0    1.174    [1.156, 1.191]      42.5       2.95x    100
+    32       206.9      188.4    1.136    [1.119, 1.153]      60.2       3.13x    100
+   128       535.6      380.9    1.407    [1.386, 1.428]     102.9       3.77x    100
+   256       743.4      524.3    1.426    [1.402, 1.447]     110.2       4.71x    100
+
+score (geometric mean of speedups): 1.383  95% interval [1.342, 1.404]
+
+wall time 225 s
+##### 2. NT=1
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== experiments/stream/v2/stream.py: prepare
+  prepare took 2.7 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== timing against baseline.py: prepare
+  M=64: 50 pairs in 12 s; fixed cost 6.1 / 6.1 us
+  M=128: 50 pairs in 2 s; fixed cost 6.1 / 6.1 us
+  M=256: 50 pairs in 3 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+    64       383.0      274.4    1.383    [1.359, 1.418]      81.5       3.37x     50
+   128       538.7      409.6    1.291    [1.266, 1.315]      99.4       4.14x     50
+   256       742.4      647.2    1.148    [1.122, 1.177]     110.2       5.85x     50
+
+score (geometric mean of speedups): 1.270  95% interval [1.251, 1.289]
+
+wall time 208 s
+##### 2. NT=2
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== experiments/stream/v2/stream.py: prepare
+  prepare took 2.7 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== timing against baseline.py: prepare
+  M=64: 50 pairs in 12 s; fixed cost 6.1 / 6.1 us
+  M=128: 50 pairs in 4 s; fixed cost 6.1 / 6.1 us
+  M=256: 50 pairs in 7 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+    64       382.9      277.5    1.407    [1.384, 1.428]      81.5       3.39x     50
+   128       538.6      382.0    1.403    [1.381, 1.424]      99.4       3.79x     50
+   256       742.4      526.4    1.395    [1.374, 1.431]     110.2       4.78x     50
+
+score (geometric mean of speedups): 1.401  95% interval [1.380, 1.422]
+
+wall time 216 s
+##### 2. NT=4
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+== experiments/stream/v2/stream.py: prepare
+  prepare took 2.7 s; state holds 6.75 GiB of GPU memory (weights 6.75 GiB)
+== timing against baseline.py: prepare
+  M=64: 50 pairs in 11 s; fixed cost 6.1 / 6.1 us
+  M=128: 50 pairs in 2 s; fixed cost 6.1 / 6.1 us
+  M=256: 50 pairs in 6 s; fixed cost 6.1 / 6.1 us
+
+tokens   SGLang us   yours us  speedup      95% interval  floor us yours/floor  pairs
+    64       375.8      374.7    1.011    [0.996, 1.029]      81.5       4.70x     50
+   128       538.6      503.8    1.062    [1.035, 1.078]      99.4       4.99x     50
+   256       742.4      665.6    1.115    [1.098, 1.138]     110.2       6.04x     50
+
+score (geometric mean of speedups): 1.062  95% interval [1.046, 1.078]
+
+wall time 210 s

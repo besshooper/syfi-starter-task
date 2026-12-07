@@ -1,20 +1,43 @@
-r"""Stage 2: stream v1's bulk-copy pipeline with the math moved onto bf16 tensor cores.
+r"""NVFP4 MoE expert block: a weight-streaming kernel on bf16 tensor cores.
 
-Same three launches as v1 (K1 gemm<W13> -> K2 gemm<W2> -> K3 finalize, chained with PDL, w2 L2
-prefetch from K1, K2 loading weights before its PDL wait). What changed:
+WHY THIS SHAPE
+For M <= 256 tokens the step is memory-bound in principle: every active local expert's ~28 MB of
+4-bit weights must cross HBM once, while the arithmetic per weight byte is tiny (3.5-44 FLOP/B,
+far left of the B200's ~281 FLOP/B ridge). So the design goal is to read each weight byte exactly
+once, keep HBM busy the whole time, and make the per-weight work (decode + multiply) cheap enough
+not to become the bottleneck itself.
 
-  * Math: mma.sync.m16n8k16 bf16 x bf16 -> fp32. Weights are the 16-row A operand, routes are
-    the 8-wide B operand (activations stay bf16, as in SGLang). A work item covers 8*NT routes.
-  * Weight decode, Marlin-style: E2M1 sign + exponent/mantissa bits are dropped into bf16 bit
-    positions (2-4 integer ops per bf16x2, giving code * 2^-126), then one bf16x2 multiply by
-    the block scale normalises and scales them. The FP8 block scale is re-encoded in prepare
-    into one byte b whose bf16 value s * 2^118 is 0x7000 + (b << 4), so a broadcast bf16x2
-    {S, S} costs one PRMT + one IMAD. Product: code * s * 2^-8, exact in bf16; the 2^8 goes into
-    the global scale. Zero / negative block scales are folded into the codes (lossless).
-  * Each 32-row tile is split along K over the 8 consumer warps (4 k16 steps each per 512-k
-    chunk); the warps' partial sums are added in shared memory once per item.
-  * gate/up and y are rounded to bf16 where SGLang stores them in bf16 (its GEMM outputs).
-    K3 loads all of a token's routes at once.
+THREE LAUNCHES PER CALL (SGLang runs about ten), chained with programmatic dependent launch (PDL)
+  K1  gemm<W13>  a = bf16(silu(x @ W_gate^T) * (x @ W_up^T)) per route. SiLU is fused into the
+                 epilogue, so the gate/up result never makes a round trip through HBM.
+  K2  gemm<W2>   y = bf16(a @ W2^T) per route.
+  K3  finalize   out[t] = sum over t's routes of  g * rmsnorm(y * (1 + post_norm_w)).
+  Every GEMM CTA derives the routing itself from topk_ids, so no routing/sorting kernels run first.
+  PDL lets each launch's CTAs get onto the SMs while the previous launch drains, hiding launch
+  latency (which matters most at M = 1, where the whole step is ~30 us).
+
+INSIDE A GEMM CTA: 1 producer warp + 8 consumer warps
+  * prepare() repacks the weights (lossless, same size) so one 32-row x 512-k block of codes and
+    scales is a single contiguous 9 KB chunk, laid out so each lane later needs exactly one
+    shared-memory load for its tensor-core operand.
+  * The producer warp streams chunks into an S-stage shared-memory ring with cp.async.bulk (the
+    bulk-copy / TMA engine), tracked by mbarriers. One thread issues a 9 KB copy; no registers or
+    load instructions are spent on moving weights, and the copies run S chunks ahead of the math,
+    so HBM latency is hidden behind compute.
+  * The consumer warps decode weights to bf16 and run mma.sync.m16n8k16 (bf16 x bf16 -> fp32).
+    Weights are the 16-row A operand and routes the 8-wide B operand, so a group of up to 8*NT
+    routes shares one decode of every weight. Activations stay bf16, as in SGLang.
+  * Decode (Marlin's trick): an E2M1 code's sign and exponent/mantissa bits are masked and shifted
+    straight into bf16 bit positions (2-4 integer ops per pair of weights), and one bf16x2 multiply
+    by the block scale normalises and scales the pair. prepare() re-encodes each FP8 block scale as
+    a byte b whose bf16 value is 0x7000 + (b << 4), so broadcasting a scale costs 2 instructions.
+    The decoded weight, code * s * 2^-8, is exact in bf16; the 2^8 moves into the global scale.
+  * Overlap across the K1 -> K2 boundary: once K1's producers have no more copies to issue, they
+    prefetch K2's first weights into L2; K2's producers start loading weights into shared memory
+    before PDL lets them read K1's output.
+
+WHAT LIMITS IT NOW: instruction issue (the integer decode), not HBM bandwidth. See
+writeups/checkpoint-1.md.
 
 Repacked weight layout per (expert, tile, 512-k chunk), 9216 bytes:
   codes  [warp 8][row-block 2][lane 32][k16-step 4] u32 = the lane's 8 A-fragment codes
@@ -28,8 +51,11 @@ from typing import Any
 
 import torch
 
+# Experiment switches (defaults are what the judge runs).
 # Bit 0: L2 prefetch of w2 from K1.  Bit 1: K2 loads weights before waiting on K1.
 PREFETCH_MODE = int(os.environ.get("STREAM_PREFETCH", "3"))
+# Cap on the w2 prefetch: prefetching more than L2 can hold would evict K1's own data and the
+# earlier prefetched lines before K2 reads them.
 PREFETCH_MB = int(os.environ.get("STREAM_PF_MB", "64"))
 NT_OVERRIDE = int(os.environ.get("STREAM_NT", "0"))
 
@@ -38,7 +64,15 @@ MAX_M = 512
 
 
 def _n_tiles(m: int) -> int:
-    """NT: 8-route MMA column tiles per work item. Routes per local expert average M / 32."""
+    """NT: 8-route MMA column tiles per work item, i.e. a work item covers up to 8*NT routes.
+
+    Each weight is decoded once per work item, so NT should cover an expert's routes in one
+    item: routes per local expert average M / 32 (more for the busiest experts under skewed
+    routing). Larger NT costs shared memory (activation rows per stage) and registers, so fewer
+    pipeline stages / CTAs fit. Measured (job 26503, M = 64-256): NT=2 matched or beat NT=1, and
+    NT=4 was slower at every size because only one CTA fits per SM. Chosen from M only, never from
+    the routing itself, to stay CUDA-graph safe.
+    """
     if NT_OVERRIDE:
         return NT_OVERRIDE
     if m <= 64:
@@ -69,26 +103,45 @@ constexpr int TOP_K = 8;
 constexpr int HIDDEN = 4096;
 constexpr int INTER = 4096;
 constexpr int KDIM = 4096;                       // K of both projections
+// Work decomposition. A work item = (local expert, 32-row tile, group of up to 8*NT routes) over
+// the full K = 4096. Small tiles give many items (8192/32 = 256 w13 tiles per expert), so even at
+// M = 1, with 1-2 active experts, there is enough work to spread over all 148 SMs.
 constexpr int KC = 512;                          // K per pipeline chunk
 constexpr int NCHUNK = KDIM / KC;                // 8
 constexpr int TILE_ROWS = 32;
 constexpr int CODE_BYTES = TILE_ROWS * KC / 2;   // 8192
 constexpr int SF_BYTES = TILE_ROWS * KC / 16;    // 1024
-constexpr int WCHUNK = CODE_BYTES + SF_BYTES;    // 9216: one weight stage
+constexpr int WCHUNK = CODE_BYTES + SF_BYTES;    // 9216: one weight stage, moved by ONE bulk copy
 constexpr int XROW = KC * 2;                     // 1024: one route's activations per chunk
-constexpr int XROWP = XROW + 16;                 // smem row stride: conflict-free ldmatrix
-constexpr int CWARPS = 8;                        // consumer warps
+// Activation rows sit 1040 B apart, not 1024: with a 1024 B stride the 8 rows one ldmatrix reads
+// all start on the same shared-memory bank and the load serialises 8 ways. The 16 B pad puts each
+// row on a different bank group.
+constexpr int XROWP = XROW + 16;
+constexpr int CWARPS = 8;                        // consumer warps (math)
 constexpr int CTHREADS = CWARPS * 32;
-constexpr int THREADS = CTHREADS + 32;           // + 1 producer warp
+constexpr int THREADS = CTHREADS + 32;           // + 1 producer warp (copies only)
 constexpr int T13 = 2 * INTER / TILE_ROWS;       // 256 tiles of w13
 constexpr int T2 = HIDDEN / TILE_ROWS;           // 128 tiles of w2
 constexpr long long W2_EXPERT_BYTES = (long long)T2 * NCHUNK * WCHUNK;
-constexpr int MAX_M = 512;
+constexpr int MAX_M = 512;                       // bounded by K1's per-CTA route list in smem
 constexpr int MAX_DYN_SMEM = 232448 - 2048;      // 227 KiB minus room for static smem
-constexpr int RED_LD = 36;                       // red row stride (floats): conflict-free
+// Row stride (floats) of the cross-warp reduction buffer. 36 = 32 + 4 makes both the MMA-fragment
+// writes and the row-wise reads bank-conflict-free (bank = 4 * route + row covers 0..31 once).
+constexpr int RED_LD = 36;
 
 // ------------------------------------------------------------------------------------------------
 // PTX helpers: mbarrier, bulk async copy (TMA without a tensor map), L2 prefetch, PDL.
+//
+// mbarrier: a shared-memory barrier object that can count both thread arrivals and bytes landed
+//   by asynchronous copies ("transaction bytes"). The pipeline uses two per stage:
+//   full[s]  - the producer arrives once and declares the bytes it expects (expect_tx); the copy
+//              engine counts them down as data lands. Consumers wait until the stage is full.
+//   empty[s] - each consumer warp arrives once when done with the stage; the producer waits for
+//              all 8 before overwriting it.
+//   Waiting is by phase parity, so the same barrier is reused on every lap around the ring.
+// cp.async.bulk: one thread hands a contiguous copy (here 9 KB of weights, or one activation row)
+//   to the bulk-copy engine. Unlike per-thread loads it costs no registers and ~1 instruction per
+//   copy, which keeps the producer warp nearly idle and leaves the issue slots to the math.
 __device__ __forceinline__ uint32_t smem_u32(const void* p) {
     return static_cast<uint32_t>(__cvta_generic_to_shared(p));
 }
@@ -116,18 +169,31 @@ __device__ __forceinline__ void bulk_g2s(void* dst, const void* src, uint32_t by
     asm volatile("cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%0], [%1], %2, [%3];"
                  :: "r"(smem_u32(dst)), "l"(src), "r"(bytes), "r"(smem_u32(bar)) : "memory");
 }
+// Asks the memory system to pull a range into L2 without bringing it into the SM. Used to start
+// reading K2's weights from HBM while K1 is still finishing, when HBM would otherwise idle.
 __device__ __forceinline__ void prefetch_l2(const void* src, uint32_t bytes) {
     asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" :: "l"(src), "r"(bytes) : "memory");
 }
+// Programmatic dependent launch (PDL). launch_dependents: "the next kernel in the stream may start
+// launching its CTAs now". wait: "block until the previous kernel has completed and its memory
+// writes are visible". Code before wait (setup, routing, weight loads that don't depend on the
+// previous kernel) overlaps with the previous kernel's tail instead of starting after it.
 __device__ __forceinline__ void griddep_wait() { asm volatile("griddepcontrol.wait;" ::: "memory"); }
 __device__ __forceinline__ void griddep_launch() { asm volatile("griddepcontrol.launch_dependents;" ::: "memory"); }
+// Named barrier 1 over the 256 consumer threads only (__syncthreads would also wait for the
+// producer warp, which has already exited its loop).
 __device__ __forceinline__ void consumer_sync() { asm volatile("bar.sync 1, %0;" :: "n"(CTHREADS) : "memory"); }
 
+// ldmatrix: each lane passes one row address; the warp gets four 8x8 bf16 matrices back already
+// arranged in the register layout mma.sync expects for its B operand (4 instructions -> 1).
 __device__ __forceinline__ void ldmatrix_x4(uint32_t& r0, uint32_t& r1, uint32_t& r2, uint32_t& r3,
                                             const void* p) {
     asm volatile("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%0, %1, %2, %3}, [%4];"
                  : "=r"(r0), "=r"(r1), "=r"(r2), "=r"(r3) : "r"(smem_u32(p)));
 }
+// One warp-wide tensor-core op: D[16x8] += A[16x16] * B[16x8], bf16 inputs, fp32 accumulate.
+// 2,048 multiply-adds in one instruction; on CUDA cores this would be 2,048 FFMA lane-ops. This
+// is what removed the per-route FMA cost: the math is no longer what limits the kernel.
 __device__ __forceinline__ void mma_bf16(float (&d)[4], const uint32_t (&a)[4], uint32_t b0, uint32_t b1) {
     asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 "
                  "{%0, %1, %2, %3}, {%4, %5, %6, %7}, {%8, %9}, {%0, %1, %2, %3};"
@@ -141,8 +207,17 @@ __device__ __forceinline__ uint32_t mul_bf16x2(uint32_t a, uint32_t b) {
 }
 
 // ------------------------------------------------------------------------------------------------
-// Dequantisation.
+// Dequantisation. This is the kernel's hot loop: it runs once per weight per work item, and it,
+// not HBM, is what limits the kernel today. Every instruction here was chosen to be cheap.
+//
+// The B200 has no instruction that converts FP4 or FP8 straight to bf16, and going through
+// FP16 -> FP32 -> bf16 would cost ~4 instructions per pair. Instead the bits are placed by hand:
+//
 // Broadcast scale: byte k of word -> bf16x2 {S, S}, S = 0x7000 + (b << 4) = s * 2^118.
+//   prepare() stored the FP8 scale s as b = (5-bit exponent field f, 3-bit mantissa), chosen so
+//   that shifting b into a bf16's exponent/mantissa bits and adding 0x7000 (exponent 224) yields
+//   s * 2^118 exactly. PRMT copies byte k into both 16-bit halves; IMAD does the shift and add.
+//   2 instructions for a scale both halves of the bf16x2 multiply can use.
 template <int K>
 __device__ __forceinline__ uint32_t scale_bc(uint32_t word) {
     uint32_t x;
@@ -151,6 +226,14 @@ __device__ __forceinline__ uint32_t scale_bc(uint32_t word) {
 }
 // 8 E2M1 codes (nibble i at bits 4i) -> A fragment, a[j] = (nibble 3-j, nibble 7-j) * S.
 // a0, a2 hold row g (scale sg), a1, a3 row g + 8 (scale sg8).
+//
+// An E2M1 code is [sign | e1 e0 | m]. Masking/shifting the sign to bf16 bit 15 and e1 e0 m to
+// bits 8..6 (the two lowest exponent bits and the top mantissa bit) gives a bf16 whose value is
+// exactly code * 2^-126 (a bf16 subnormal for the 0.5 code). Doing both halves of a 32-bit word
+// at once yields two weights per 3-4 integer ops. The multiply by S = s * 2^118 then both rescales
+// by 2^126 and applies the block scale: result code * s * 2^-8, exact in bf16 (<= 6 significant
+// bits). The 2^8 is folded into the per-expert FP32 global scale in prepare().
+// prepare() placed the nibbles so a[0..3] come out in exactly the mma.sync A-fragment order.
 __device__ __forceinline__ void dequant(uint32_t q, uint32_t sg, uint32_t sg8, uint32_t (&a)[4]) {
     constexpr uint32_t SGN = 0x80008000u, MAG = 0x01C001C0u;
     a[0] = mul_bf16x2(( q        & SGN) | ((q >> 6) & MAG), sg);
@@ -160,8 +243,18 @@ __device__ __forceinline__ void dequant(uint32_t q, uint32_t sg, uint32_t sg8, u
 }
 
 // ------------------------------------------------------------------------------------------------
-// Routing, computed by every CTA from topk_ids (identical to v1). Route r of local expert e is
+// Routing, computed by every CTA from topk_ids. Route r of local expert e is
 // r = off[e] + rank of the token among the tokens routed to e; experts ordered by count.
+//
+// Why every CTA recomputes it: SGLang runs several small kernels (compare/index/fill elementwise
+// ops, moe_align) before its first GEMM, each a launch on the critical path. Here each CTA reads
+// topk_ids (M x 8 ints, a few KB) and builds the same table in shared memory with warp ballots
+// and prefix sums; in K2 this overlaps with K1's tail through PDL. The numbering is deterministic,
+// so K1, K2 and finalize agree on it without communicating; only CTA 0 of K1 writes route_of
+// (token slot -> route) to global memory for finalize.
+// Why experts are ordered by route count, largest first: big experts have the most work items,
+// so scheduling them first evens out the tail; and K1's w2 prefetch uses the same order, so the
+// weights K2 reads first are the ones already in L2.
 struct RouteSmem {
     int cnt[NUM_LOCAL];
     int off[NUM_LOCAL];
@@ -269,6 +362,10 @@ __device__ void compute_routing(const int* __restrict__ ids, int M, int eoff, in
 struct Item { int e, tile, nr, rbase; };
 
 // Item order: expert (largest first), then tile, then route group fastest.
+// Items are dealt round-robin to the persistent CTAs (item = blockIdx.x, + gridDim.x, ...). With
+// route groups varying fastest, the CTAs that need the same weight tile (an expert with more than
+// 8*NT routes) run at the same time, so the tile is read from HBM once and served to the others
+// from L2.
 __device__ __forceinline__ Item decode_item(int item, const RouteSmem& rs, int T, int tt) {
     int j = 0;
     while (item >= T * rs.gpref[j + 1]) ++j;
@@ -286,6 +383,14 @@ __device__ __forceinline__ Item decode_item(int item, const RouteSmem& rs, int T
 // ------------------------------------------------------------------------------------------------
 // One pipeline stage: 32 rows x 512 k of weights and up to 8*NT routes x 512 k of activations.
 // Warp w handles k16 steps 4w..4w+3 of the chunk for both 16-row blocks.
+//
+// Why split K across warps rather than rows: a 32-row tile is only two 16-row MMA blocks, too few
+// for 8 warps. Splitting K gives every warp the same amount of decode work on every chunk, and
+// all 8 warps finish with a stage at about the same time, so it is freed quickly for the next
+// copy. The price is one cross-warp reduction in shared memory per work item (8 chunks), which
+// is small next to the decode work.
+// Per chunk a lane does: 2 x LDS.128 (its 64 codes), 1 x LDS.128 (its 16 scale bytes, shared
+// by the 4 lanes of a row group), 2*NT x ldmatrix (activations), then 8 x (decode + NT mma).
 template <int NT>
 __device__ __forceinline__ void consume_chunk(const uint8_t* st, int warp, int lane,
                                               float (&acc)[2][NT][4]) {
@@ -335,7 +440,9 @@ gemm_kernel(const int* __restrict__ ids, int M, int eoff,
     __shared__ __align__(8) uint64_t empty_bar[S];
     __shared__ RouteSmem rs;
 
-    griddep_launch();   // let the next kernel's CTAs take SMs as soon as ours retire
+    // Let the next kernel launch immediately. Its CTAs then sit on SMs as ours retire and run
+    // their own setup (barriers, routing, early weight loads) before waiting on us.
+    griddep_launch();
     const int warp = threadIdx.x / 32, lane = threadIdx.x % 32;
     if (threadIdx.x == 0) {
         for (int s = 0; s < S; ++s) { mbar_init(&full_bar[s], 1); mbar_init(&empty_bar[s], CWARPS); }
@@ -347,7 +454,15 @@ gemm_kernel(const int* __restrict__ ids, int M, int eoff,
     const int n_items = T * rs.gpref[NUM_LOCAL];
 
     if (warp == CWARPS) {
-        // ---------------- producer warp (as v1) ----------------
+        // ---------------- producer warp ----------------
+        // A dedicated warp only issues copies, so copies never wait behind math and the ring stays
+        // S stages ahead of the consumers. For each chunk: wait until the stage is free, declare
+        // the bytes coming (weights + nr activation rows), then issue one 9 KB weight copy (lane
+        // 0) and one 1 KB row copy per route (lane r copies route r's row).
+        //
+        // K2 with `early`: K2's weights don't depend on K1, only its activations (`a`) do. So the
+        // first S stages get their weight copies issued BEFORE griddep_wait, while K1 is still
+        // running; the matching activation rows are issued once K1 has finished.
         bool waited = W13 || !early;
         if (!W13 && !early) griddep_wait();
         auto issue_x = [&](int it_idx, const Item& I) {
@@ -390,6 +505,12 @@ gemm_kernel(const int* __restrict__ ids, int M, int eoff,
             }
         }
         if (W13 && pf_bytes > 0) {
+            // K1's tail: this CTA has issued all its copies, but its consumers (and other CTAs)
+            // are still computing, so HBM would go quiet. Use that time to pull the w2 tiles K2
+            // will read first (same expert order) into L2. K2 then gets them at L2 speed.
+            // Measured on an earlier CUDA-core version of this pipeline: the prefetch and K2's early
+            // weight loads together saved ~2 us at M = 1 (32.8 -> 30.7 us), and nothing measurable
+            // at larger M, where HBM is rarely idle.
             int n_act = 0;
             for (int j = 0; j < NUM_LOCAL; ++j) n_act += rs.cnt[rs.order[j]] > 0;
             const long long total = min(pf_bytes, (long long)n_act * W2_EXPERT_BYTES);
@@ -409,6 +530,10 @@ gemm_kernel(const int* __restrict__ ids, int M, int eoff,
     }
 
     // ---------------- consumer warps ----------------
+    // For each work item: accumulate over the 8 chunks in registers (fp32 MMA accumulators), then
+    // reduce across warps and run the fused epilogue. Each warp releases a stage (empty barrier)
+    // right after its chunk's math; once all 8 have, the producer refills it while the warps work
+    // on the next stages.
     const int g = lane >> 2, tq = lane & 3;
     int it = 0;
     for (int item = blockIdx.x; item < n_items; item += gridDim.x) {
@@ -442,6 +567,9 @@ gemm_kernel(const int* __restrict__ ids, int M, int eoff,
         const float gsc = gs[eoff + I.e];
         if (W13) {
             // rows 0..15: gate rows 16*tile + r; rows 16..31: the matching up rows.
+            // prepare() put each gate row and its up row in the same tile, so SiLU(gate) * up is
+            // computed right here. SGLang writes gate/up to HBM, then reads them back in a separate
+            // silu_and_mul kernel; fusing saves that round trip and a launch.
             for (int o = threadIdx.x; o < 16 * TT; o += CTHREADS) {
                 const int r = o & 15, n = o >> 4;
                 if (n < I.nr) {
@@ -475,6 +603,10 @@ gemm_kernel(const int* __restrict__ ids, int M, int eoff,
 
 // ------------------------------------------------------------------------------------------------
 // K3: one block (512 threads, 8 columns each) per token; all 8 routes loaded together.
+// Why "together": the 8 route indices are read with two 16-byte loads, then the 8 rows of y are
+// loaded with no dependency between them, so their memory latencies overlap. Loading one route,
+// normalising it, then loading the next would expose 8 memory latencies in a row. Each token needs
+// one RMS-norm sum per route; all 8 are reduced in a single block-wide pass (2 barriers in total).
 constexpr int FIN_THREADS = 512;
 constexpr int FIN_COLS = HIDDEN / FIN_THREADS;   // 8
 constexpr int FIN_WARPS = FIN_THREADS / 32;
@@ -554,6 +686,8 @@ finalize_kernel(const __nv_bfloat16* __restrict__ y, const int* __restrict__ rou
 }
 
 // Decode check: q[i] with scale byte sb[i] for both rows -> 8 floats (a0.lo, a0.hi, ..., a3.hi).
+// Run once from prepare(): the bit tricks above are easy to get subtly wrong (e.g. the 0.5 code is
+// a bf16 subnormal), so every code x every scale value is compared against the format's table.
 __global__ void decode_test_kernel(const uint32_t* q, const uint8_t* sb, int n, float* out) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
@@ -568,6 +702,11 @@ __global__ void decode_test_kernel(const uint32_t* q, const uint8_t* sb, int n, 
 
 // ------------------------------------------------------------------------------------------------
 // Host side. (NT, stages, min CTAs per SM) per variant.
+// Shared memory (228 KB per SM) is the budget being split: pipeline stages (9 KB of weights plus
+// 8*NT activation rows each), the reduction buffer, and K1's route list. More stages mean more
+// bytes in flight per SM (hides HBM latency); 2 CTAs per SM mean 18 warps instead of 9 (hides
+// instruction latency). NT=1 and NT=2 fit both; NT=4's bigger stages leave room for only one CTA.
+// MINB also tells the compiler to keep registers <= 65536 / (MINB * 288 threads), so 2 CTAs fit.
 #define GEMM_VARIANTS(X) X(1, 5, 2) X(2, 3, 2) X(4, 4, 1)
 
 void init_kernels() {
@@ -600,6 +739,9 @@ static int num_sms() {
     return sms;
 }
 
+// cudaLaunchKernelEx instead of <<<>>> so the PDL attribute can be set: with
+// programmaticStreamSerializationAllowed, the kernel may begin before the previous kernel in the
+// stream has finished (it synchronises itself with griddep_wait). Works under CUDA graph capture.
 template <typename Kern, typename... Args>
 static void launch(Kern kernel, int grid, int block, size_t smem, cudaStream_t stream, bool pdl,
                    Args... args) {
@@ -626,6 +768,9 @@ static void run_gemms(const int* ids, int M, int eoff, const at::Tensor& w13p, c
     const uint8_t* W13 = w13p.data_ptr<uint8_t>();
     const uint8_t* W2 = w2p.data_ptr<uint8_t>();
 
+    // Persistent grid: exactly as many CTAs as fit on the GPU at once (SMs x CTAs per SM), each
+    // looping over work items. Every CTA starts immediately (no second wave), and its routing
+    // setup is paid once per CTA rather than once per item.
     auto k1 = gemm_kernel<NT, S, true, MINB>;
     const size_t smem1 = BASE + (size_t)M * TOP_K * sizeof(int);
     TORCH_CHECK(smem1 <= (size_t)MAX_DYN_SMEM, "shared memory: ", smem1);
@@ -649,7 +794,9 @@ at::Tensor moe_forward(at::Tensor x, at::Tensor ids, at::Tensor tw,
     const c10::cuda::CUDAGuard guard(x.device());
     const auto stream = c10::cuda::getCurrentCUDAStream(x.get_device()).stream();
     const int M = x.size(0);
-    TORCH_CHECK(M <= MAX_M, "stream v2 supports at most ", MAX_M, " tokens");
+    TORCH_CHECK(M <= MAX_M, "this kernel supports at most ", MAX_M, " tokens");
+    // Buffers are sized from M only (a shape), never from the routing, so the call is CUDA-graph
+    // safe: under capture these come from the graph's memory pool with fixed addresses.
     const int R_max = M * TOP_K;
     auto route_of = at::empty({std::max(R_max, 1)}, x.options().dtype(at::kInt));
     auto a = at::empty({std::max(R_max, 1), INTER}, x.options());
@@ -687,6 +834,8 @@ def _build():
     from torch.utils.cpp_extension import load_inline
 
     major, minor = torch.cuda.get_device_capability()
+    # Build for the arch-specific target (sm_100a on B200). The current decode uses only portable
+    # PTX, so this is not strictly required; it keeps arch-specific instructions available.
     os.environ["TORCH_CUDA_ARCH_LIST"] = f"{major}.{minor}a" if major >= 9 else f"{major}.{minor}"
     return load_inline(
         name="moe_stream_v2",
@@ -698,10 +847,23 @@ def _build():
 
 
 # ------------------------------------------------------------------------------------------------
-# Lossless repacking.
+# Lossless repacking (prepare time, untimed). All the layout work is done here, once, so the kernel
+# never has to gather or shuffle weights:
+#   * rows are reordered so each 32-row tile holds 16 gate rows and their 16 up rows (fused SiLU);
+#   * each tile x 512-k chunk becomes one contiguous 9216-byte block (one bulk copy per stage);
+#   * within a block, codes are permuted so each lane's 8 A-fragment values for one MMA are one
+#     32-bit word, and its 4 consecutive MMAs are one 16-byte shared-memory load;
+#   * FP8 block scales are re-encoded to the cheap-to-decode byte format (still 1 byte each).
+# The result is the same size as the original (state stays at 6.75 GiB, within the 1 GiB slack).
 
 def _encode_scales(sf: torch.Tensor):
-    """FP8 e4m3 block scales -> (byte b with bf16 0x7000 + (b << 4) == |s| * 2^118, sign, zero)."""
+    """FP8 e4m3 block scales -> (byte b with bf16 0x7000 + (b << 4) == |s| * 2^118, sign, zero).
+
+    Lossless: every positive e4m3 value (including subnormals) maps to a distinct byte, checked
+    exhaustively in _check_decode. A negative scale is folded into the codes by flipping their
+    sign bits, and a zero scale zeroes its 16 codes; neither changes any dequantised weight (and
+    NVFP4 quantisation from nvfp4.py never produces either with non-zero codes).
+    """
     s = sf.float()
     if torch.isnan(s).any():
         raise ValueError("NaN block scale")
@@ -812,7 +974,8 @@ def prepare(weights) -> Any:
         "ops": ops,
         "w13p": w13p,
         "w2p": w2p,
-        # decoded weights are code * s * 2^-8; the 2^8 moves into the (FP32) global scale
+        # decoded weights are code * s * 2^-8 (see dequant); the 2^8 moves into the FP32 global
+        # scale, applied once per output in the epilogue instead of once per weight
         "w13_gs": (weights["w13_gs"].float() * 256).contiguous(),
         "w2_gs": (weights["w2_gs"].float() * 256).contiguous(),
         # As SGLang: the effective norm weight is (1 + post_norm_w) rounded to bfloat16.

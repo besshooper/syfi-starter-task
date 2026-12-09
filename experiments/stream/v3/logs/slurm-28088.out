@@ -1,0 +1,117 @@
+##### 1. decode microbenchmark
+name, clocks.current.sm [MHz], clocks.max.sm [MHz], driver_version
+NVIDIA B200, 120 MHz, 1965 MHz, 620.70.06
+SMs 148, max SM clock 1965 MHz
+fp16 exactness (cvt e2m1x2 * cvt e4m3 scale), 130048 values: 0 mismatches if low nibble -> low half, 119952 if swapped
+decode + mma throughput (4096 iterations x 32 weights per lane):
+  bits  16 warps/SM:    1.235 ms   8042.4 Gweight/s   54.34 weight/ns/SM
+  cvt   16 warps/SM:    0.881 ms  11271.7 Gweight/s   76.16 weight/ns/SM
+  f2fp  16 warps/SM:    0.607 ms  16365.0 Gweight/s  110.57 weight/ns/SM
+  bits  32 warps/SM:    2.405 ms   8260.3 Gweight/s   55.81 weight/ns/SM
+  cvt   32 warps/SM:    1.701 ms  11679.1 Gweight/s   78.91 weight/ns/SM
+  f2fp  32 warps/SM:    1.175 ms  16898.7 Gweight/s  114.18 weight/ns/SM
+  bits  64 warps/SM: only 6 CTAs/SM fit, skipped
+  cvt   64 warps/SM: only 6 CTAs/SM fit, skipped
+  f2fp  64 warps/SM:    2.310 ms  17199.1 Gweight/s  116.21 weight/ns/SM
+##### 2. ncu M=128: checkpoint 1
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 139 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=128 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 139
+==PROF== Report: /work/experiments/stream/v2/stream-M128.ncu-rep
+##### 2. ncu M=256: checkpoint 1
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 142 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 39 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=256 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 142
+==PROF== Report: /work/experiments/stream/v2/stream-M256.ncu-rep
+##### 3. ncu M=128: SGLang Marlin
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 142 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "Marlin": 0%....50%....100% - 39 passes
+==PROF== Profiling "Marlin": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=128 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 142
+==PROF== Report: /work/baseline/marlin-M128.ncu-rep
+##### 3. ncu M=256: SGLang Marlin
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 138 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "Marlin": 0%....50%....100% - 39 passes
+==PROF== Profiling "Marlin": 0%....50%....100% - 39 passes
+ran 1 calls of kernel_fn at M=256 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 138
+==PROF== Report: /work/baseline/marlin-M256.ncu-rep

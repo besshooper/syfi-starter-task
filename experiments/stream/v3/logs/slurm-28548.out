@@ -1,0 +1,13 @@
+##### 1. decode microbenchmark
+name, clocks.max.sm [MHz], driver_version
+NVIDIA B200, 1965 MHz, 620.70.06
+SMs 148
+exactness layout    : 0 mismatches over 524288 codes
+exactness layout_asm: 0 mismatches over 524288 codes
+decode + bf16 mma throughput (4096 iterations x 32 weights per lane):
+  bits       16 warps/SM:    1.239 ms   8013.3 Gweight/s   54.14 weight/ns/SM
+  layout     16 warps/SM:    1.057 ms   9393.7 Gweight/s   63.47 weight/ns/SM
+  layout_asm 16 warps/SM:    1.067 ms   9307.0 Gweight/s   62.89 weight/ns/SM
+  bits       32 warps/SM:    2.409 ms   8246.0 Gweight/s   55.72 weight/ns/SM
+  layout     32 warps/SM:    2.040 ms   9736.9 Gweight/s   65.79 weight/ns/SM
+  layout_asm 32 warps/SM:    2.081 ms   9545.4 Gweight/s   64.50 weight/ns/SM

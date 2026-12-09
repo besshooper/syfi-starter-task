@@ -28,10 +28,15 @@ INSIDE A GEMM CTA: 1 producer warp + 8 consumer warps
     Weights are the 16-row A operand and routes the 8-wide B operand, so a group of up to 8*NT
     routes shares one decode of every weight. Activations stay bf16, as in SGLang.
   * Decode (Marlin's trick): an E2M1 code's sign and exponent/mantissa bits are masked and shifted
-    straight into bf16 bit positions (2-4 integer ops per pair of weights), and one bf16x2 multiply
-    by the block scale normalises and scales the pair. prepare() re-encodes each FP8 block scale as
-    a byte b whose bf16 value is 0x7000 + (b << 4), so broadcasting a scale costs 2 instructions.
-    The decoded weight, code * s * 2^-8, is exact in bf16; the 2^8 moves into the global scale.
+    straight into bf16 bit positions, and one bf16x2 multiply by the block scale normalises and
+    scales the pair. prepare() re-encodes each FP8 block scale as a byte b whose bf16 value is
+    0x7000 + (b << 4), so broadcasting a scale costs 2 instructions. The decoded weight,
+    code * s * 2^-8, is exact in bf16; the 2^8 moves into the global scale.
+  * Bit layout (checkpoint 2): prepare() stores each code's sign and magnitude bits apart, at
+    positions found by exhaustive search (experiments/stream/v3/layout_search.py), so a word of 8
+    codes decodes in 5 shifts + 6 LOP3 instead of ~8 + ~8.5 with whole nibbles. Same 4 bits per
+    weight, lossless. Compiled loop: 2.70 instead of 3.22 instructions per weight; 1.17x the
+    decode + MMA throughput (experiments/stream/v3/decode_bench.cu).
   * Overlap across the K1 -> K2 boundary: once K1's producers have no more copies to issue, they
     prefetch K2's first weights into L2; K2's producers start loading weights into shared memory
     before PDL lets them read K1's output.
@@ -40,7 +45,9 @@ WHAT LIMITS IT NOW: instruction issue (the integer decode), not HBM bandwidth. S
 writeups/checkpoint-1.md.
 
 Repacked weight layout per (expert, tile, 512-k chunk), 9216 bytes:
-  codes  [warp 8][row-block 2][lane 32][k16-step 4] u32 = the lane's 8 A-fragment codes
+  codes  [warp 8][row-block 2][lane 32][k16-step 4] u32 = the lane's 8 A-fragment codes.
+         Within a u32, half h (bits 16h..16h+15) holds A-fragment slot (f, h) for f = 0..3:
+         magnitude (code & 7) at bits 3f..3f+2 of the half, sign at bit 13, 12, 15, 14 (f = 0..3).
   scales [warp 8][group 8][row-block 2][k16-step 4][row-half 2] bytes
 """
 
@@ -224,22 +231,28 @@ __device__ __forceinline__ uint32_t scale_bc(uint32_t word) {
     asm("prmt.b32 %0, %1, 0, %2;" : "=r"(x) : "r"(word), "n"(0x4040 | K | (K << 8)));
     return x * 16u + 0x70007000u;
 }
-// 8 E2M1 codes (nibble i at bits 4i) -> A fragment, a[j] = (nibble 3-j, nibble 7-j) * S.
-// a0, a2 hold row g (scale sg), a1, a3 row g + 8 (scale sg8).
+// 8 E2M1 codes -> A fragment a[0..3]. a0, a2 hold row g (scale sg), a1, a3 row g + 8 (scale sg8);
+// the low half of each is the even k, the high half the odd k.
 //
-// An E2M1 code is [sign | e1 e0 | m]. Masking/shifting the sign to bf16 bit 15 and e1 e0 m to
-// bits 8..6 (the two lowest exponent bits and the top mantissa bit) gives a bf16 whose value is
-// exactly code * 2^-126 (a bf16 subnormal for the 0.5 code). Doing both halves of a 32-bit word
-// at once yields two weights per 3-4 integer ops. The multiply by S = s * 2^118 then both rescales
-// by 2^126 and applies the block scale: result code * s * 2^-8, exact in bf16 (<= 6 significant
-// bits). The 2^8 is folded into the per-expert FP32 global scale in prepare().
-// prepare() placed the nibbles so a[0..3] come out in exactly the mma.sync A-fragment order.
+// A code's 3 magnitude bits [e1 e0 m] go to bf16 bits 8..6 (the two lowest exponent bits and the
+// top mantissa bit) and its sign to bit 15, giving a bf16 whose value is exactly code * 2^-126 (a
+// bf16 subnormal for the 0.5 code). The multiply by S = s * 2^118 then both rescales by 2^126 and
+// applies the block scale: result code * s * 2^-8, exact in bf16 (<= 6 significant bits). The 2^8
+// is folded into the per-expert FP32 global scale in prepare().
+//
+// Why this bit layout: a LOP3 takes only one immediate, so (x & SGN) | (y & MAG) costs 2 LOP3
+// whenever sign and magnitude come from differently shifted copies of q. prepare() stores, in each
+// 16-bit half, the four magnitudes in bits 0..11 (slot f at 3f) and the four signs in bits 12..15
+// (slot 0 -> 13, 1 -> 12, 2 -> 15, 3 -> 14). Then slots 1 and 2 get sign and magnitude from the
+// same copy (q << 3, and q itself: 1 LOP3 each with mask SGN | MAG), and slots 0 and 3 need 2 LOP3:
+// 5 shifts + 6 LOP3 per 8 weights. With whole nibbles (checkpoint 1) it was ~8 shifts + ~8.5 LOP3.
+// The layout came from an exhaustive search over shift assignments (layout_search.py).
 __device__ __forceinline__ void dequant(uint32_t q, uint32_t sg, uint32_t sg8, uint32_t (&a)[4]) {
     constexpr uint32_t SGN = 0x80008000u, MAG = 0x01C001C0u;
-    a[0] = mul_bf16x2(( q        & SGN) | ((q >> 6) & MAG), sg);
-    a[1] = mul_bf16x2(((q << 4)  & SGN) | ((q >> 2) & MAG), sg8);
-    a[2] = mul_bf16x2(((q << 8)  & SGN) | ((q << 2) & MAG), sg);
-    a[3] = mul_bf16x2(((q << 12) & SGN) | ((q << 6) & MAG), sg8);
+    a[0] = mul_bf16x2(((q << 2) & SGN) | ((q << 6) & MAG), sg);    // mag bits 0-2,  sign 13
+    a[1] = mul_bf16x2((q << 3) & (SGN | MAG), sg8);                // mag bits 3-5,  sign 12
+    a[2] = mul_bf16x2(q & (SGN | MAG), sg);                        // mag bits 6-8,  sign 15
+    a[3] = mul_bf16x2(((q << 1) & SGN) | ((q >> 3) & MAG), sg8);   // mag bits 9-11, sign 14
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -687,7 +700,8 @@ finalize_kernel(const __nv_bfloat16* __restrict__ y, const int* __restrict__ rou
 
 // Decode check: q[i] with scale byte sb[i] for both rows -> 8 floats (a0.lo, a0.hi, ..., a3.hi).
 // Run once from prepare(): the bit tricks above are easy to get subtly wrong (e.g. the 0.5 code is
-// a bf16 subnormal), so every code x every scale value is compared against the format's table.
+// a bf16 subnormal), so every code in every slot x every scale value is compared against the
+// format's table, through the same bit packing prepare() uses (_pack_codes).
 __global__ void decode_test_kernel(const uint32_t* q, const uint8_t* sb, int n, float* out) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
@@ -838,7 +852,7 @@ def _build():
     # PTX, so this is not strictly required; it keeps arch-specific instructions available.
     os.environ["TORCH_CUDA_ARCH_LIST"] = f"{major}.{minor}a" if major >= 9 else f"{major}.{minor}"
     return load_inline(
-        name="moe_stream_v2",
+        name="moe_stream_v3",
         cpp_sources=_CPP,
         cuda_sources=_CUDA,
         functions=["init_kernels", "decode_test", "moe_forward"],
@@ -853,6 +867,8 @@ def _build():
 #   * each tile x 512-k chunk becomes one contiguous 9216-byte block (one bulk copy per stage);
 #   * within a block, codes are permuted so each lane's 8 A-fragment values for one MMA are one
 #     32-bit word, and its 4 consecutive MMAs are one 16-byte shared-memory load;
+#   * within a word, each code's sign and magnitude bits are stored apart (see dequant), which
+#     makes the decode cheaper;
 #   * FP8 block scales are re-encoded to the cheap-to-decode byte format (still 1 byte each).
 # The result is the same size as the original (state stays at 6.75 GiB, within the 1 GiB slack).
 
@@ -888,9 +904,10 @@ def _layout_indices(device):
     ar = lambda n, *shape: torch.arange(n, device=device).view(*shape)
     c, w, rb = ar(8, 8, 1, 1, 1, 1, 1), ar(8, 1, 8, 1, 1, 1, 1), ar(2, 1, 1, 2, 1, 1, 1)
     lane, ks = ar(32, 1, 1, 1, 32, 1, 1), ar(4, 1, 1, 1, 1, 4, 1)
-    # nibble i of a lane's u32 -> (row offset, k offset) in its 16x16 A tile
-    rowoff = torch.tensor([8, 0, 8, 0, 8, 0, 8, 0], device=device).view(1, 1, 1, 1, 1, 8)
-    koff = torch.tensor([8, 8, 0, 0, 9, 9, 1, 1], device=device).view(1, 1, 1, 1, 1, 8)
+    # slot p = 2f + h of a lane's u32 (A fragment register f, half h) -> (row offset, k offset) in
+    # its 16x16 A tile: a0 = (row g, k 2tq + h), a1 = row g + 8, a2 = k + 8, a3 = both
+    rowoff = torch.tensor([0, 0, 8, 8, 0, 0, 8, 8], device=device).view(1, 1, 1, 1, 1, 8)
+    koff = torch.tensor([0, 1, 0, 1, 8, 9, 8, 9], device=device).view(1, 1, 1, 1, 1, 8)
     row = rb * 16 + (lane >> 2) + rowoff
     k = 512 * c + 64 * w + 16 * ks + 2 * (lane & 3) + koff
     code_idx = (row * 4096 + k).flatten()
@@ -915,6 +932,26 @@ def _row_perm(n_rows: int, gate_up: bool, device) -> torch.Tensor:
     return rows.flatten()
 
 
+_SIGN_BIT = (13, 12, 15, 14)    # sign bit of slot f within its 16-bit half (see dequant)
+
+
+def _pack_codes(slots: torch.Tensor) -> torch.Tensor:
+    """[..., 8] E2M1 codes in slot order p = 2f + h -> [..., 4] bytes of the u32 the kernel reads.
+
+    Half h of the word holds slot (f, h) for f = 0..3: magnitude (code & 7) at bits 3f..3f+2 and
+    sign (code >> 3) at bit _SIGN_BIT[f]. Each half is built in int32 (< 2^16, no overflow).
+    """
+    halves = []
+    for h in range(2):
+        acc = torch.zeros(slots.shape[:-1], dtype=torch.int32, device=slots.device)
+        for f in range(4):
+            c = slots[..., 2 * f + h].to(torch.int32)
+            acc |= ((c & 7) << (3 * f)) | ((c >> 3) << _SIGN_BIT[f])
+        halves.append(acc)
+    lo, hi = halves
+    return torch.stack([lo & 255, lo >> 8, hi & 255, hi >> 8], dim=-1).to(torch.uint8)
+
+
 def _repack(codes: torch.Tensor, sf: torch.Tensor, gate_up: bool, idx) -> torch.Tensor:
     """[E, N, 2048] codes + [E, N, 256] scales -> [E, N/32 tiles, 8 chunks, 9216] bytes."""
     code_idx, sf_idx = idx
@@ -930,8 +967,8 @@ def _repack(codes: torch.Tensor, sf: torch.Tensor, gate_up: bool, idx) -> torch.
         b, neg, zero = _encode_scales(sf[e0:e0 + step].index_select(1, perm))
         nib ^= neg.to(torch.uint8).unsqueeze(-1) << 3          # fold negative scales into codes
         nib *= (~zero).to(torch.uint8).unsqueeze(-1)           # zero scale -> zero codes
-        nib = nib.view(n, tiles, 32 * 4096)[:, :, code_idx].view(n, tiles, 8, 8192, 2)
-        out[e0:e0 + step, :, :, :8192] = nib[..., 0] | (nib[..., 1] << 4)
+        nib = nib.view(n, tiles, 32 * 4096)[:, :, code_idx].view(n, tiles, 8, 2048, 8)
+        out[e0:e0 + step, :, :, :8192] = _pack_codes(nib).view(n, tiles, 8, 8192)
         out[e0:e0 + step, :, :, 8192:] = b.view(n, tiles, 32 * 256)[:, :, sf_idx].view(n, tiles, 8, 1024)
         del c, nib, b, neg, zero
     return out
@@ -945,16 +982,13 @@ def _check_decode(ops, device):
     if not torch.equal(_scale_value(b), sfv.float()):
         raise RuntimeError("scale re-encoding is not exact")
     g = torch.Generator(device="cpu").manual_seed(0)
-    q = torch.randint(-2**31, 2**31, (len(vals) * 64,), generator=g, dtype=torch.int64)
-    q[:16] = torch.arange(16).repeat_interleave(1) * 0x11111111                # every code
-    q = q.to(torch.int32).to(device)
+    slots = torch.randint(0, 16, (len(vals) * 64, 8), generator=g, dtype=torch.uint8)
+    slots[:16] = torch.arange(16, dtype=torch.uint8).view(16, 1)               # every code, every slot
+    q = _pack_codes(slots).view(torch.int32).view(-1).to(device)
     bb = b.repeat(64)
     got = ops.decode_test(q, bb).cpu()
     table = torch.tensor(list(_E2M1) + [-v for v in _E2M1])
-    qu = q.cpu().to(torch.int64) & 0xFFFFFFFF
-    order = [3, 7, 2, 6, 1, 5, 0, 4]                             # nibble behind each output
-    nibs = torch.stack([(qu >> (4 * i)) & 15 for i in order], dim=1)
-    want = table[nibs] * (sfv.float().cpu().repeat(64) / 256).unsqueeze(1)
+    want = table[slots.long()] * (sfv.float().cpu().repeat(64) / 256).unsqueeze(1)
     if not torch.equal(got, want):
         bad = (got != want).any(dim=1).nonzero().flatten()[:4].tolist()
         raise RuntimeError(f"dequant mismatch at {bad}: got {got[bad].tolist()}, want {want[bad].tolist()}")

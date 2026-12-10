@@ -1,0 +1,212 @@
+name, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], driver_version
+NVIDIA B200, 120 MHz, 1965 MHz, 3996 MHz, 620.70.06
+##### ncu experiments/stream/v3/stream-boost-M1 (M=1) --clock-control none
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 141 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 44 passes
+ran 1 calls of kernel_fn at M=1 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 141
+==PROF== Report: /work/experiments/stream/v3/stream-boost-M1.ncu-rep
+##### ncu experiments/stream/v3/stream-boost-M8 (M=8) --clock-control none
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 141 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 45 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 44 passes
+ran 1 calls of kernel_fn at M=8 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 141
+==PROF== Report: /work/experiments/stream/v3/stream-boost-M8.ncu-rep
+##### ncu experiments/stream/v3/stream-boost-M128 (M=128) --clock-control none
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 141 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 44 passes
+ran 1 calls of kernel_fn at M=128 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 141
+==PROF== Report: /work/experiments/stream/v3/stream-boost-M128.ncu-rep
+##### ncu experiments/stream/v3/stream-boost-M256 (M=256) --clock-control none
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 140 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 44 passes
+ran 1 calls of kernel_fn at M=256 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 140
+==PROF== Report: /work/experiments/stream/v3/stream-boost-M256.ncu-rep
+##### ncu experiments/stream/v3/stream-M128 (M=128) 
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 141 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 44 passes
+ran 1 calls of kernel_fn at M=128 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 141
+==PROF== Report: /work/experiments/stream/v3/stream-M128.ncu-rep
+##### ncu experiments/stream/v3/stream-M256 (M=256) 
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+==PROF== Connected to process 140 (/opt/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12)
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+
+
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "gemm_kernel": 0%....50%....100% - 44 passes
+==PROF== Profiling "finalize_kernel": 0%....50%....100% - 44 passes
+ran 1 calls of kernel_fn at M=256 between cudaProfilerStart/Stop
+==PROF== Disconnected from process 140
+==PROF== Report: /work/experiments/stream/v3/stream-M256.ncu-rep
+##### nsys experiments/stream/v3/nsys-M1 (M=1)
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+GPU 0: General Metrics for NVIDIA GB10x
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-root/nsys-report-fabe.qdstrm'
+[1/1] [0%                          ] nsys-M1.nsys-repProcessing events...
+[1/1] [0%                          ] nsys-M1.nsys-rep[1/1] [1%                          ] nsys-M1.nsys-rep[1/1] [2%                          ] nsys-M1.nsys-rep[1/1] [5%                          ] nsys-M1.nsys-rep[1/1] [7%                          ] nsys-M1.nsys-rep[1/1] [==19%                       ] nsys-M1.nsys-rep[1/1] [==20%                       ] nsys-M1.nsys-rep[1/1] [===23%                      ] nsys-M1.nsys-rep[1/1] [===24%                      ] nsys-M1.nsys-rep[1/1] [===================82%      ] nsys-M1.nsys-rep[1/1] [=======================96%  ] nsys-M1.nsys-rep[1/1] [========================98% ] nsys-M1.nsys-rep[1/1] [========================100%] nsys-M1.nsys-rep[1/1] [========================100%] nsys-M1.nsys-rep
+ran 5 calls of kernel_fn at M=1 between cudaProfilerStart/Stop
+Generated:
+	/work/experiments/stream/v3/nsys-M1.nsys-rep
+##### nsys experiments/stream/v3/nsys-M8 (M=8)
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.0.3
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+GPU 0: General Metrics for NVIDIA GB10x
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-root/nsys-report-f8e5.qdstrm'
+[1/1] [0%                          ] nsys-M8.nsys-repProcessing events...
+[1/1] [0%                          ] nsys-M8.nsys-rep[1/1] [1%                          ] nsys-M8.nsys-rep[1/1] [2%                          ] nsys-M8.nsys-rep[1/1] [5%                          ] nsys-M8.nsys-rep[1/1] [7%                          ] nsys-M8.nsys-rep[1/1] [==19%                       ] nsys-M8.nsys-rep[1/1] [==20%                       ] nsys-M8.nsys-rep[1/1] [===23%                      ] nsys-M8.nsys-rep[1/1] [====================83%     ] nsys-M8.nsys-rep[1/1] [=======================96%  ] nsys-M8.nsys-rep[1/1] [========================98% ] nsys-M8.nsys-rep[1/1] [========================100%] nsys-M8.nsys-rep[1/1] [========================100%] nsys-M8.nsys-rep
+ran 5 calls of kernel_fn at M=8 between cudaProfilerStart/Stop
+Generated:
+	/work/experiments/stream/v3/nsys-M8.nsys-rep
